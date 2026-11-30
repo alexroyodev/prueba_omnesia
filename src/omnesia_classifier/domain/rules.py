@@ -2,20 +2,20 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
-import re
-import unicodedata
 
 from omnesia_classifier.domain.models import (
+    MANDATORY_DOCUMENT_TYPES,
     ArchivedDocument,
     Document,
     DocumentType,
     Dossier,
     DossierStatus,
     Incident,
-    MANDATORY_DOCUMENT_TYPES,
 )
 
 _COPY_SUFFIX_PATTERN = re.compile(r"(?:_copia|\s*\(\d+\))$", re.IGNORECASE)
