@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
-import sys
 
 from omnesia_classifier.application.processor import process_inbox
 from omnesia_classifier.domain.validators import ISO_DATE_PATTERN
