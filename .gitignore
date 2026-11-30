@@ -1,2 +1,35 @@
 SPEC.md
-.gitignore
+
+# Salidas generadas por la CLI
+archivo/
+informe.md
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Cachés y artefactos de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Salidas generadas por la CLI
+archivo/
+informe.md
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Cachés y artefactos de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+dist/
+build/
