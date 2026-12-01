@@ -27,7 +27,7 @@ def _validate_parsed_document(
     parsed: ParsedDocument,
     reference_date: date,
 ) -> tuple[Document | None, Incident | None]:
-    """Valida los campos de un documento parseado según las reglas 3.2 y 3.3."""
+    """Valida los campos de un documento"""
     errors: list[str] = []
 
     doc_type = normalize_document_type(parsed.raw_type)

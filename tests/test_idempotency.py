@@ -1,8 +1,8 @@
 """Tests end-to-end de CLI, inmutabilidad de inbox/ e idempotencia byte a byte."""
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from omnesia_classifier.cli import main
 

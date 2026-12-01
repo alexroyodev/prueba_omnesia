@@ -13,7 +13,6 @@ from omnesia_classifier.infrastructure.parser import (
     parse_key_value_content,
 )
 
-
 VALID_CONTENT = """\
 === DOCUMENTO ADUANERO ===
 
