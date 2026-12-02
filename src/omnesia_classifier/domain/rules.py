@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -123,9 +123,33 @@ def build_dossiers(
 
     for mrn in sorted(docs_by_mrn):
         mrn_docs = sorted(docs_by_mrn[mrn], key=document_sort_key)
-        primary_doc = mrn_docs[0]
-        canonical_client_name = primary_doc.client_name
-        canonical_normalized_client = primary_doc.normalized_client
+        client_counts = Counter(doc.normalized_client for doc in mrn_docs)
+        max_count = max(client_counts.values())
+        top_clients = sorted(
+            client for client, count in client_counts.items() if count == max_count
+        )
+
+        if len(top_clients) > 1:
+            tied_clients = ", ".join(top_clients)
+            for doc in mrn_docs:
+                incidents.append(
+                    Incident(
+                        filename=doc.filename,
+                        problem=(
+                            f"Conflicto irresoluble de cliente en expediente {mrn}: "
+                            f"empate entre clientes ({tied_clients})"
+                        ),
+                        decision="Rechazado",
+                    )
+                )
+            continue
+
+        canonical_normalized_client = top_clients[0]
+        canonical_client_name = next(
+            doc.client_name
+            for doc in mrn_docs
+            if doc.normalized_client == canonical_normalized_client
+        )
 
         accepted_by_type: dict[DocumentType, list[Document]] = defaultdict(list)
         for doc in mrn_docs:

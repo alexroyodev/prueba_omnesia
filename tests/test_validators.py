@@ -280,26 +280,54 @@ class TestClientAndDossierRules:
             for i in incidents
         )
 
-    def test_build_dossiers_rejects_client_conflict_for_same_mrn(self) -> None:
-        doc_base = _make_document(
+    def test_build_dossiers_resolves_client_conflict_by_strict_majority(self) -> None:
+        doc_dua = _make_document(
             filename="DUA_26ES13YWB77MXATXKP.txt",
             doc_type=DocumentType.DUA,
             client_name="Aceites del Sur, S.L.",
             sha256="1" * 64,
         )
-        doc_conflict = _make_document(
+        doc_factura = _make_document(
+            filename="FACTURA_26ES13YWB77MXATXKP.txt",
+            doc_type=DocumentType.FACTURA,
+            client_name="Aceites del Sur, S.L.",
+            sha256="2" * 64,
+        )
+        doc_intruder = _make_document(
+            filename="BL_26ES13YWB77MXATXKP.txt",  # nombre más corto que los legítimos
+            doc_type=DocumentType.TRANSPORTE,
+            client_name="Otro Cliente S.A.",
+            sha256="3" * 64,
+        )
+
+        dossiers, incidents = build_dossiers([doc_intruder, doc_factura, doc_dua])
+
+        assert len(dossiers) == 1
+        assert dossiers[0].normalized_client == "Aceites_del_Sur_SL"
+        assert dossiers[0].status is DossierStatus.INCOMPLETO
+        assert dossiers[0].missing_types == (DocumentType.PACKING,)
+        assert len(incidents) == 1
+        assert incidents[0].filename == doc_intruder.filename
+        assert incidents[0].decision == "Rechazado"
+
+    def test_build_dossiers_rejects_all_on_client_tie(self) -> None:
+        doc_a = _make_document(
+            filename="DUA_26ES13YWB77MXATXKP.txt",
+            doc_type=DocumentType.DUA,
+            client_name="Aceites del Sur, S.L.",
+            sha256="1" * 64,
+        )
+        doc_b = _make_document(
             filename="FACTURA_26ES13YWB77MXATXKP.txt",
             doc_type=DocumentType.FACTURA,
             client_name="Otro Cliente S.A.",
             sha256="2" * 64,
         )
 
-        dossiers, incidents = build_dossiers([doc_conflict, doc_base])
+        dossiers, incidents = build_dossiers([doc_b, doc_a])
 
-        assert len(dossiers) == 1
-        assert dossiers[0].normalized_client == "Aceites_del_Sur_SL"
-        assert dossiers[0].status is DossierStatus.INCOMPLETO
-        assert dossiers[0].missing_types == (DocumentType.FACTURA, DocumentType.PACKING)
-        assert len(incidents) == 1
-        assert incidents[0].filename == doc_conflict.filename
-        assert incidents[0].decision == "Rechazado"
+        assert dossiers == ()
+        assert len(incidents) == 2
+        assert {inc.filename for inc in incidents} == {doc_a.filename, doc_b.filename}
+        assert all(inc.decision == "Rechazado" for inc in incidents)
+        assert all("irresoluble" in inc.problem for inc in incidents)

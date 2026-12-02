@@ -218,6 +218,71 @@ class TestProcessorWorkflow:
         assert "Fecha futura" in by_file["DUA_mal_mrn.txt"].problem
         assert "CLIENTE vacío" in by_file["DUA_mal_mrn.txt"].problem
 
+    def test_client_conflict_intruder_with_shorter_name_loses_by_majority(
+        self, tmp_path: Path
+    ) -> None:
+        _write_doc(
+            tmp_path,
+            "DUA_26ES13YWB77MXATXKP.txt",
+            doc_type="DUA",
+            mrn="26ES13YWB77MXATXKP",
+            client="Aceites del Sur, S.L.",
+        )
+        _write_doc(
+            tmp_path,
+            "FACTURA_26ES13YWB77MXATXKP.txt",
+            doc_type="FACTURA",
+            mrn="26ES13YWB77MXATXKP",
+            client="Aceites del Sur, S.L.",
+        )
+        intruder = _write_doc(
+            tmp_path,
+            "BL_26ES13YWB77MXATXKP.txt",  # nombre más corto que DUA_ y FACTURA_
+            doc_type="BL",
+            mrn="26ES13YWB77MXATXKP",
+            client="Cliente Intruso S.A.",
+        )
+
+        result = process_inbox(tmp_path, REF_DATE)
+
+        assert result.total_files_analyzed == 3
+        assert result.total_dossiers == 1
+        assert result.dossiers[0].normalized_client == "Aceites_del_Sur_SL"
+        assert result.dossiers[0].client_name == "Aceites del Sur, S.L."
+        assert len(result.dossiers[0].documents) == 2
+        assert result.total_incidents == 1
+        assert result.incidents[0].filename == intruder.name
+        assert result.incidents[0].decision == "Rechazado"
+        assert "Conflicto de cliente" in result.incidents[0].problem
+
+    def test_client_conflict_tie_rejects_all_documents_and_creates_no_dossier(
+        self, tmp_path: Path
+    ) -> None:
+        doc_a = _write_doc(
+            tmp_path,
+            "DUA_26ES13YWB77MXATXKP.txt",
+            doc_type="DUA",
+            mrn="26ES13YWB77MXATXKP",
+            client="Aceites del Sur, S.L.",
+        )
+        doc_b = _write_doc(
+            tmp_path,
+            "FACTURA_26ES13YWB77MXATXKP.txt",
+            doc_type="FACTURA",
+            mrn="26ES13YWB77MXATXKP",
+            client="Otro Cliente S.A.",
+        )
+
+        result = process_inbox(tmp_path, REF_DATE)
+
+        assert result.total_files_analyzed == 2
+        assert result.total_dossiers == 0
+        assert result.total_archived_documents == 0
+        assert result.total_incidents == 2
+        assert [inc.filename for inc in result.incidents] == [doc_a.name, doc_b.name]
+        assert all(inc.decision == "Rechazado" for inc in result.incidents)
+        assert all("Conflicto irresoluble de cliente" in inc.problem for inc in result.incidents)
+
     def test_process_inbox_missing_directory_raises(self, tmp_path: Path) -> None:
         with pytest.raises(FileNotFoundError):
             process_inbox(tmp_path / "no_existe", REF_DATE)
